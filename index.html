@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E4 Putih</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2ee;--ink:#14261f;--mut:#566b61;--card:#fff;--line:#c9d5cd;--acc:#1f6f50;--on:#fff;--sqL:#e6ead7;--sqD:#6f9378;--hi:#f2d35e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a16;--ink:#e6efe9;--mut:#9bb0a5;--card:#18261f;--line:#2e4238;--acc:#6fcf9f;--on:#0c1a13;--sqL:#c5cdb4;--sqD:#557760;--hi:#d9b83f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Figtree,system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:24px 16px 48px}
+h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:0 0 8px}
+h1{font-size:clamp(2.6rem,9vw,4.5rem);font-weight:800}
+p{margin:0 0 14px;color:var(--mut)}
+a{color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:24px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:440px;aspect-ratio:1;container-type:inline-size;border:3px solid var(--ink)}
+.sq{border:0;padding:0;background:var(--sqL);font:10cqw/1 "Segoe UI Symbol","DejaVu Sans",serif;cursor:default;min-width:0;min-height:0;overflow:hidden}
+.sq.d{background:var(--sqD)}
+.sq.hi,.sq.sel{background:var(--hi)}
+.play .sq{cursor:pointer}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}
+.b{color:#111}
+.list{display:grid;gap:8px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+.item:hover{border-color:var(--acc)}
+.item b{font-family:Fraunces,Georgia,serif;font-size:1.15rem}
+.item span{color:var(--mut);white-space:nowrap}
+button.act{font:600 15px Figtree,sans-serif;padding:10px 14px;border-radius:8px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+button.act.on{background:var(--acc);color:var(--on)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.moves{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.moves button{font:600 15px Figtree,sans-serif;background:none;border:0;border-radius:4px;padding:4px 6px;color:var(--ink);cursor:pointer}
+.moves button.on{background:var(--hi);color:#111}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// Format langkah: [notasi, petak asal+tujuan]
+const L=(s)=>s.split(' ').map(x=>x.split(':'));
+const E4='e4:e2e4';
+const DEF={
+ e5:['Open Game',L(E4+' e5:e7e5'),'Hitam ikut merebut pusat. Dari sini kamu bisa memilih empat variasi Putih di bawah.'],
+ c5:['Sicilian Defence',L(E4+' c5:c7c5 Nf3:g1f3'),'Hitam menyerang d4 dari samping. Jawaban umum Putih: 2.Nf3 lalu d4.'],
+ e6:['French Defence',L(E4+' e6:e7e6 d4:d2d4 d5:d7d5'),'Hitam menyiapkan d5. Putih membangun dua bidak di pusat.'],
+ c6:['Caro-Kann Defence',L(E4+' c6:c7c6 d4:d2d4 d5:d7d5'),'Mirip French, tetapi gajah c8 Hitam tidak terkurung.'],
+ d5:['Scandinavian Defence',L(E4+' d5:d7d5 exd5:e4d5 Qxd5:d8d5'),'Setelah 3.Nc3 Putih mendapat tempo dengan menyerang menteri.'],
+ d6:['Pirc Defence',L(E4+' d6:d7d6 d4:d2d4 Nf6:g8f6'),'Hitam membiarkan Putih menguasai pusat, lalu menyerangnya nanti.'],
+ g6:['Modern Defence',L(E4+' g6:g7g6 d4:d2d4 Bg7:f8g7'),'Gajah fianchetto mengincar pusat dari jauh.'],
+ Nf6:["Alekhine's Defence",L(E4+' Nf6:g8f6 e5:e4e5 Nd5:f6d5'),'Hitam memancing bidak Putih maju untuk diserang.']
+};
+const A=E4+' e5:e7e5 Nf3:g1f3 Nc6:b8c6 ';
+const VAR={
+ italian:['Italian Game',L(A+'Bc4:f1c4 Bc5:f8c5 c3:c2c3 Nf6:g8f6 d3:d2d3 d6:d7d6 O-O:e1g1 O-O:e8g8'),'Jalur tenang (Giuoco Pianissimo). Gajah c4 mengincar f7, c3 menyiapkan d4 di kemudian hari.'],
+ bishop:["Bishop's Opening",L(E4+' e5:e7e5 Bc4:f1c4 Nf6:g8f6 d3:d2d3 c6:c7c6 Nf3:g1f3 d5:d7d5 Bb3:c4b3 Bd6:f8d6'),'Gajah keluar lebih dulu. d3 menjaga e4, gajah mundur ke b3 saat didesak d5.'],
+ evans:['Evans Gambit',L(A+'Bc4:f1c4 Bc5:f8c5 b4:b2b4 Bxb4:c5b4 c3:c2c3 Ba5:b4a5 d4:d2d4 exd4:e5d4 O-O:e1g1 Nge7:g8e7'),'Korbankan bidak b4 untuk mendapat tempo (c3, d4) dan pusat yang kuat.'],
+ scotch:['Scotch Gambit',L(A+'d4:d2d4 exd4:e5d4 Bc4:f1c4 Nf6:g8f6 e5:e4e5 d5:d7d5 Bb5:c4b5 Ne4:f6e4 Nxd4:f3d4 Bc5:f8c5'),'Jangan buru-buru mengambil kembali d4. Kembangkan gajah dulu, lalu dorong e5.']
+};
+
+const G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+function position(moves,n){
+ const b={},files='abcdefgh';
+ [...'rnbqkbnr'].forEach((p,i)=>{const f=files[i];b[f+1]='w'+p;b[f+2]='wp';b[f+7]='bp';b[f+8]='b'+p});
+ for(const [,m] of moves.slice(0,n)){
+  const from=m.slice(0,2),to=m.slice(2);
+  b[to]=b[from];delete b[from];
+  const rook={e1g1:['h1','f1'],e8g8:['h8','f8']}[m];
+  if(rook&&b[to][1]==='k'){b[rook[1]]=b[rook[0]];delete b[rook[0]]}
+ }
+ return b;
+}
+
+let line,step,drill,sel,msg;
+const app=document.getElementById('app');
+const num=(mv,i)=>(i%2?'':(i/2+1)+'.')+mv;
+
+function item(href,name,moves){
+ return `<a class="item" href="#${href}"><b>${name}</b><span>${moves}</span></a>`;
+}
+function home(){
+ app.innerHTML=`<h1>E4 Putih</h1><p>Kumpulan pembukaan 1.e4 untuk dihafalkan. Pilih jawaban Hitam.</p>
+ <div class="cols"><div class="board" id="bd"></div><div class="list">${Object.entries(DEF).map(([k,v])=>item(k,v[0],'1.e4 '+k)).join('')}</div></div>`;
+ line=DEF.e5;step=1;drill=false;draw();
+}
+function detail(id){
+ line=VAR[id]||DEF[id];step=0;drill=false;sel=null;msg='';
+ const isVar=!!VAR[id];
+ app.innerHTML=`<p><a href="#${isVar?'e5':''}">Kembali</a></p><h2>${line[0]}</h2><p>${line[2]}</p>
+ <div class="cols"><div><div class="board" id="bd"></div>
+ <div class="bar"><button class="act" id="first">Awal</button><button class="act" id="prev">Mundur</button><button class="act" id="next">Maju</button><button class="act" id="drill">Latihan hafalan</button></div></div>
+ <div><div class="moves" id="mv"></div><p id="msg" role="status"></p>
+ ${id==='e5'?'<h2>Variasi Putih</h2><div class="list">'+Object.entries(VAR).map(([k,v])=>item(k,v[0],v[1].slice(2,5).map((m,i)=>num(m[0],i+2)).join(' '))).join('')+'</div>':''}
+ </div></div>`;
+ const on=(i,f)=>document.getElementById(i).onclick=f;
+ const go=s=>{drill=false;sel=null;msg='';step=Math.max(0,Math.min(line[1].length,s));draw()};
+ on('first',()=>go(0));on('prev',()=>go(step-1));on('next',()=>go(step+1));
+ on('drill',()=>{drill=!drill;step=0;sel=null;msg=drill?'Kamu Putih. Klik bidak, lalu klik petak tujuan.':'';draw()});
+ draw();
+}
+function draw(){
+ const bd=document.getElementById('bd'),pos=position(line[1],step),last=step?line[1][step-1][1]:'';
+ bd.className='board'+(drill?' play':'');bd.innerHTML='';
+ for(let r=8;r>0;r--)for(let f=0;f<8;f++){
+  const s='abcdefgh'[f]+r,p=pos[s],e=document.createElement('button');
+  e.className='sq'+((f+r)%2?' d':'')+(last.includes(s)?' hi':'')+(sel===s?' sel':'');
+  e.setAttribute('aria-label',s+(p?' '+p:''));
+  if(p)e.innerHTML=`<span class="${p[0]}">${G[p[1]]}\uFE0E</span>`;
+  e.onclick=()=>click(s,p);
+  if(!drill)e.tabIndex=-1;
+  bd.appendChild(e);
+ }
+ const mv=document.getElementById('mv');if(!mv)return;
+ mv.innerHTML='';
+ line[1].forEach(([san],i)=>{
+  if(drill&&i>=step)return;
+  const b=document.createElement('button');b.textContent=num(san,i);
+  if(i===step-1)b.className='on';
+  b.onclick=()=>{drill=false;sel=null;msg='';step=i+1;draw()};
+  mv.appendChild(b);
+ });
+ document.getElementById('msg').textContent=msg;
+ document.getElementById('drill').className='act'+(drill?' on':'');
+}
+function click(s,p){
+ if(!drill||step>=line[1].length)return;
+ if(p&&p[0]==='w'){sel=s;draw();return}
+ if(!sel)return;
+ if(sel+s===line[1][step][1]){
+  step++;sel=null;msg='Benar.';
+  if(step<line[1].length)step++;
+  if(step>=line[1].length)msg='Selesai, seluruh variasi sudah hafal. Tekan Awal untuk kembali melihat.';
+ }else{sel=null;msg='Belum tepat, coba lagi.'}
+ draw();
+}
+function route(){
+ const id=location.hash.slice(1);
+ VAR[id]||DEF[id]?detail(id):home();
+ scrollTo(0,0);
+}
+onhashchange=route;route();
+</script>
+</body>
+</html>
